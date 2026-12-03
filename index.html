@@ -37,7 +37,7 @@
       --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
     header {
       background: var(--card); border-bottom: 1px solid var(--border);
       padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
@@ -85,6 +85,17 @@
     }
     label.field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
 
+    .session-context-box {
+      display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px;
+      background: #0f172a; border: 1px solid rgba(37, 99, 235, 0.45);
+      border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    }
+    .active-context-strip {
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem;
+      font-weight: 600; text-align: center; margin-bottom: 12px;
+    }
+
     .mode-switch {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
       background: #0f172a; padding: 5px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px;
@@ -123,11 +134,11 @@
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
       border-top: 1px solid var(--border); display: none; justify-content: space-around;
-      padding: 8px 0; z-index: 50;
+      padding: 6px 4px; z-index: 50;
     }
     .nav-btn {
-      background: transparent; color: var(--muted); font-size: 0.82rem;
-      display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 16px;
+      background: transparent; color: var(--muted); font-size: 0.74rem; flex: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px;
     }
     .nav-btn.active { color: #60a5fa; font-weight: 700; }
 
@@ -192,12 +203,12 @@
           <button class="secondary" style="font-size:0.75rem; padding:5px 9px;" onclick="syncDownDirectory(true)">መለያዎችን አድስ</button>
         </div>
         <p style="font-size:0.82rem; color:var(--muted); margin-bottom:14px;">
-          በተሰጠዎት የተጠቃሚ ስም (Username) እና የሚስጥር ቁጥር (PIN) ይግቡ።
+          በአስተዳዳሪ (Admin) ወይም በተባባሪ (Scanner) መለያ ይግቡ።
         </p>
 
         <div style="margin-bottom:12px;">
           <label class="field-label">የተጠቃሚ ስም (Username)</label>
-          <input type="text" id="login-username" placeholder="ምሳሌ፦ kidase_g7 ወይም admin" autocomplete="username" />
+          <input type="text" id="login-username" placeholder="ምሳሌ፦ admin ወይም helper" autocomplete="username" />
         </div>
 
         <div style="margin-bottom:14px;">
@@ -211,20 +222,38 @@
     </div>
 
     <!-- ==========================================
-         VIEW 1 (TEACHER): CAMERA SCANNER & QUEUE
+         VIEW 1 (ADMIN & NON-ADMIN): CAMERA SCANNER
          ========================================== -->
-    <div id="view-teacher-scanner" class="view-section">
+    <div id="view-scanner" class="view-section">
       <div class="card">
         <div class="card-title">
-          <div>
-            <span>📷 የQR መታወቂያ መቃኛ</span>
-            <div id="scanner-session-tag" style="font-size:0.78rem; color:#34d399; font-weight:600; margin-top:2px;"></div>
-          </div>
+          <span>📷 የQR መታወቂያ መቃኛ</span>
           <div style="display:flex; gap:6px; align-items:center;">
-            <button id="mute-toggle-btn" class="secondary" style="padding:8px 10px; font-size:0.78rem;" onclick="toggleSoundMute()">🔇 ድምፅ ጠፍቷል</button>
+            <button id="mute-toggle-btn" class="secondary" style="padding:7px 10px; font-size:0.76rem;" onclick="toggleSoundMute()">🔇 ድምፅ ጠፍቷል</button>
             <button id="cam-toggle-btn" onclick="toggleCamera()">ካሜራ ክፈት</button>
           </div>
         </div>
+
+        <!-- Operational Context Selectors (Grade & Subject) -->
+        <div class="session-context-box">
+          <div>
+            <label class="field-label">ክፍል ይምረጡ</label>
+            <select id="scan-grade-select" onchange="handleScanGradeChange()">
+              <option value="Grade 7">7ኛ ክፍል</option>
+              <option value="Grade 8">8ኛ ክፍል</option>
+              <option value="Grade 9">9ኛ ክፍል</option>
+              <option value="Grade 10">10ኛ ክፍል</option>
+              <option value="Grade 11">11ኛ ክፍል</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">አገልግሎት / ትምህርት</label>
+            <select id="scan-subject-select" onchange="handleScanSubjectChange()"></select>
+          </div>
+        </div>
+
+        <div id="active-context-strip" class="active-context-strip"></div>
+
         <div id="reader"></div>
         <div id="scan-toast" class="toast"></div>
       </div>
@@ -243,9 +272,9 @@
     </div>
 
     <!-- ==========================================
-         VIEW 2 (TEACHER): PERMANENT DEVICE ARCHIVE
+         VIEW 2 (ADMIN & NON-ADMIN): DEVICE ARCHIVE
          ========================================== -->
-    <div id="view-teacher-archive" class="view-section">
+    <div id="view-archive" class="view-section">
       <div class="card">
         <div class="card-title">
           <span>🗄️ በስልኩ ላይ የተቀመጠ ቋሚ መዝገብ</span>
@@ -259,7 +288,7 @@
     </div>
 
     <!-- ==========================================
-         VIEW 3 (ADMIN): STRICT QR BADGE GENERATOR
+         VIEW 3 (ADMIN ONLY): QR BADGE GENERATOR
          ========================================== -->
     <div id="view-admin-badges" class="view-section">
       <div class="card no-print">
@@ -271,13 +300,12 @@
           </div>
         </div>
 
-        <!-- Strict Operational Mode Toggle -->
         <div class="mode-switch">
           <button id="mode-existing-btn" class="mode-btn active" onclick="switchAdminBadgeMode('existing')">🔄 ነባር ተማሪ (ከዝርዝር ምረጥ)</button>
           <button id="mode-new-btn" class="mode-btn" onclick="switchAdminBadgeMode('new')">➕ አዲስ ተማሪ መዝግብ</button>
         </div>
 
-        <!-- MODE A: Regenerate Existing Student (Search/Select Only) -->
+        <!-- MODE A: Regenerate Existing Student -->
         <div id="admin-mode-existing">
           <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
             የጠፋበትን ተማሪ መታወቂያ ያለ ፊደል ስህተት እንደገና ለማተም ከዚህ በታች ካለው ዝርዝር ውስጥ ይምረጡ።
@@ -306,7 +334,7 @@
           </div>
         </div>
 
-        <!-- MODE B: Enroll New Student (Free-Text 3-Tier Input) -->
+        <!-- MODE B: Enroll New Student -->
         <div id="admin-mode-new" style="display:none;">
           <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
             አዲስ ተማሪ በአማርኛ (ፊደል) ወደ ዋናው መዝገብ ለማስገባት እና የQR መታወቂያ ለማዘጋጀት ሙሉ ስም ያስገቡ።
@@ -336,12 +364,12 @@
     </div>
 
     <!-- ==========================================
-         VIEW 4 (ADMIN): MASTER ROSTER & ARCHIVING
+         VIEW 4 (ADMIN ONLY): MASTER ROSTER
          ========================================== -->
     <div id="view-admin-roster" class="view-section">
       <div class="card">
         <div class="card-title">
-          <span>👥 የተማሪዎች ዋና መዝገብ (Master Roster)</span>
+          <span>👥 የተማሪዎች ዋና መዝገብ</span>
           <select id="roster-grade-view" style="width:auto; padding:6px 10px; font-size:0.8rem;" onchange="renderAdminRosterTable()">
             <option value="ALL">ሁሉም ክፍሎች</option>
             <option value="Grade 7">7ኛ ክፍል</option>
@@ -352,7 +380,7 @@
           </select>
         </div>
         <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
-          የቀድሞ አቴንዳንስ መረጃ እንዳይጠፋ ተማሪዎች ሙሉ በሙሉ አይሰረዙም። ያቋረጡ ተማሪዎችን <strong>«የቦዘነ (Inactive)»</strong> በማድረግ ከመታወቂያ ዝርዝር መደበቅ ይችላሉ።
+          ያቋረጡ ተማሪዎችን ታሪክ ለመጠበቅ <strong>«አቦዝን»</strong> ይጠቀሙ። ለሙከራ ወይም በስህተት የገቡ ተማሪዎችን ሙሉ በሙሉ ለማጥፋት <strong>«🗑️ ሰርዝ»</strong> ይጫኑ።
         </p>
         <div id="admin-roster-list"></div>
       </div>
@@ -377,6 +405,10 @@
 
     function translateGrade(g) {
       return GRADE_LABELS_AM[g] || g;
+    }
+
+    function escapeJsStr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
     // ==========================================
@@ -424,22 +456,18 @@
       return getEthiopianDateObj().sortableKey;
     }
 
-    // Seeded Default Accounts
+    // Seeded Fallback Binary Accounts (PINs: admin=9999, helper=1234)
     const DEFAULT_USERS = [
-      { username: 'admin',       pinHash: '888df25ae35772424a560c7152a1de794440e0ea5cfee62828333a456a506e05', role: 'Admin',   subject: 'አስተዳደር',           grade: 'All' },
-      { username: 'kidase_g7',   pinHash: '54e2c26cf2e441a0357891a2a1287250a1e8f9e95a3c6371170d788b7687082c', role: 'Teacher', subject: 'ቅዳሴ',              grade: 'Grade 7' },
-      { username: 'mezmur_g8',   pinHash: '3c1f350226684f73c20233090a46e6619d62b26e0c7693860516722d9714d3d3', role: 'Teacher', subject: 'መዝሙር',             grade: 'Grade 8' },
-      { username: 'haymanot_g9', pinHash: '1a86259d96b963506b95f61a7e78f3a1106875629a59e781020263f74896c072', role: 'Teacher', subject: 'ትምህርተ ሃይማኖት',      grade: 'Grade 9' },
-      { username: 'mengbar_g10', pinHash: '8686214f660919c85595605136a4a5e446b91c09b3007f57f103d143198791a9', role: 'Teacher', subject: 'ክርስቲያናዊ ሥነ-ምግባር', grade: 'Grade 10' },
-      { username: 'bible_g11',   pinHash: '0ffe1abd1a08215353c233d6e009613e95eec4253832a761af28ff37ac5a150c', role: 'Teacher', subject: 'የመጽሐፍ ቅዱስ ጥናት',   grade: 'Grade 11' }
+      { username: 'admin',  pinHash: '888df25ae35772424a560c7152a1de794440e0ea5cfee62828333a456a506e05', role: 'Admin' },
+      { username: 'helper', pinHash: '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4', role: 'Scanner' }
     ];
 
-    const DEFAULT_ROSTER = [
-      { displayName: 'ዮናስ ቴዎድሮስ መኮንን', grade: 'Grade 7', status: 'Active' },
-      { displayName: 'አበበ ከበደ ታደሰ', grade: 'Grade 8', status: 'Active' },
-      { displayName: 'ሳራ መሐመድ አሊ', grade: 'Grade 9', status: 'Active' },
-      { displayName: 'ዳዊት ኃይለ ሥላሴ', grade: 'Grade 10', status: 'Active' },
-      { displayName: 'ሐና ግርማ በቀለ', grade: 'Grade 11', status: 'Active' }
+    const DEFAULT_SUBJECTS = [
+      { name: 'ቅዳሴ', grade: 'All' },
+      { name: 'መዝሙር', grade: 'All' },
+      { name: 'ትምህርተ ሃይማኖት', grade: 'All' },
+      { name: 'ክርስቲያናዊ ሥነ-ምግባር', grade: 'All' },
+      { name: 'የመጽሐፍ ቅዱስ ጥናት', grade: 'All' }
     ];
 
     let html5QrCode = null;
@@ -447,8 +475,10 @@
     let isSyncing = false;
     let deferredInstallPrompt = null;
     let printTray = [];
+    let lastScannedPayload = '';
+    let lastScannedAt = 0;
 
-    // Audio is MUTED by default; teacher can toggle if desired
+    // Audio MUTED by default
     let isSoundEnabled = localStorage.getItem('attendance_sound_enabled') === 'true';
 
     function updateMuteButtonUI() {
@@ -464,7 +494,7 @@
     }
 
     // ==========================================
-    // 2. CRYPTOGRAPHIC SHA-256 ENGINE & AUTH
+    // 2. LOCAL DIRECTORY ACCESSORS & AUTH ENGINE
     // ==========================================
     async function sha256(message) {
       const msgBuffer = new TextEncoder().encode(String(message).trim());
@@ -478,14 +508,27 @@
       return cached ? JSON.parse(cached) : DEFAULT_USERS;
     }
 
+    function getSystemSubjects() {
+      const cached = localStorage.getItem('system_subjects');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      return DEFAULT_SUBJECTS;
+    }
+
     function getMasterRoster() {
       const cached = localStorage.getItem('master_roster');
-      return cached ? JSON.parse(cached) : DEFAULT_ROSTER;
+      return cached ? JSON.parse(cached) : [];
     }
 
     function getActiveSession() {
       const raw = localStorage.getItem('active_session');
       return raw ? JSON.parse(raw) : null;
+    }
+
+    function isAdminSession(session) {
+      return Boolean(session && String(session.role || '').toLowerCase() === 'admin');
     }
 
     async function handleLogin() {
@@ -540,29 +583,42 @@
       logoutBtn.style.display = 'inline-block';
       nav.style.display = 'flex';
 
-      if (session.role.toLowerCase() === 'admin') {
+      // Restore persisted Grade/Subject selections in Scanner
+      const savedGrade = localStorage.getItem('scanner_selected_grade') || 'Grade 7';
+      const gradeEl = document.getElementById('scan-grade-select');
+      if (gradeEl) gradeEl.value = savedGrade;
+      populateScannerSubjectsDropdown();
+
+      if (isAdminSession(session)) {
         subtitle.textContent = `አስተዳዳሪ (Admin) • ${session.username}`;
         nav.innerHTML = `
-          <button class="nav-btn active" onclick="switchView('view-admin-badges', this)">🪪 መታወቂያ ማዘጋጃ</button>
-          <button class="nav-btn" onclick="switchView('view-admin-roster', this)">👥 የተማሪዎች መዝገብ</button>
+          <button class="nav-btn active" onclick="switchView('view-scanner', this)">📷<span>መቃኛ</span></button>
+          <button class="nav-btn" onclick="switchView('view-archive', this)">🗄️<span>መዝገብ</span></button>
+          <button class="nav-btn" onclick="switchView('view-admin-badges', this)">🪪<span>መታወቂያ</span></button>
+          <button class="nav-btn" onclick="switchView('view-admin-roster', this)">👥<span>ተማሪዎች</span></button>
         `;
-        document.getElementById('view-admin-badges').classList.add('active');
+        document.getElementById('view-scanner').classList.add('active');
+        updateScannerUI();
         renderExistingStudentPicker();
         renderAdminRosterTable();
       } else {
-        subtitle.textContent = `${session.subject} • ${translateGrade(session.grade)} (${session.username})`;
-        document.getElementById('scanner-session-tag').textContent = `ክፍል፦ ${translateGrade(session.grade)} — አገልግሎት፦ ${session.subject}`;
+        subtitle.textContent = `ተባባሪ መዝጋቢ (Scanner) • ${session.username}`;
         nav.innerHTML = `
-          <button class="nav-btn active" onclick="switchView('view-teacher-scanner', this)">📷 መቃኛ (Scanner)</button>
-          <button class="nav-btn" onclick="switchView('view-teacher-archive', this)">🗄️ የስልክ መዝገብ</button>
+          <button class="nav-btn active" onclick="switchView('view-scanner', this)">📷<span>መቃኛ (Scanner)</span></button>
+          <button class="nav-btn" onclick="switchView('view-archive', this)">🗄️<span>የስልክ መዝገብ</span></button>
         `;
-        document.getElementById('view-teacher-scanner').classList.add('active');
-        updateTeacherUI();
+        document.getElementById('view-scanner').classList.add('active');
+        updateScannerUI();
       }
     }
 
     function switchView(viewId, btn) {
-      if (viewId !== 'view-teacher-scanner') stopCameraIfRunning();
+      const session = getActiveSession();
+      // Hard RBAC guard: prevent non-admins from programmatically opening admin panes
+      if (!isAdminSession(session) && (viewId === 'view-admin-badges' || viewId === 'view-admin-roster')) {
+        return;
+      }
+      if (viewId !== 'view-scanner') stopCameraIfRunning();
       document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
       document.getElementById(viewId).classList.add('active');
@@ -570,7 +626,56 @@
     }
 
     // ==========================================
-    // 3. LOSSLESS UTF-8 BASE64 QR ENCODER/DECODER
+    // 3. SCANNER CONTEXT DROPDOWNS (GRADE & SUBJECT)
+    // ==========================================
+    function populateScannerSubjectsDropdown() {
+      const grade = document.getElementById('scan-grade-select').value;
+      const subjectSelect = document.getElementById('scan-subject-select');
+      const allSubjects = getSystemSubjects();
+
+      const matching = allSubjects.filter(
+        s => s.grade.toLowerCase() === 'all' || s.grade.toUpperCase() === grade.toUpperCase()
+      );
+      const list = matching.length > 0 ? matching : allSubjects;
+
+      const prevSavedSubject = localStorage.getItem('scanner_selected_subject') || '';
+      subjectSelect.innerHTML = list
+        .map(s => `<option value="${s.name}">${s.name}</option>`)
+        .join('');
+
+      if (list.some(s => s.name === prevSavedSubject)) {
+        subjectSelect.value = prevSavedSubject;
+      } else if (list.length > 0) {
+        subjectSelect.value = list[0].name;
+        localStorage.setItem('scanner_selected_subject', list[0].name);
+      }
+
+      updateActiveContextBanner();
+    }
+
+    function handleScanGradeChange() {
+      const grade = document.getElementById('scan-grade-select').value;
+      localStorage.setItem('scanner_selected_grade', grade);
+      populateScannerSubjectsDropdown();
+    }
+
+    function handleScanSubjectChange() {
+      const subject = document.getElementById('scan-subject-select').value;
+      localStorage.setItem('scanner_selected_subject', subject);
+      updateActiveContextBanner();
+    }
+
+    function updateActiveContextBanner() {
+      const grade = document.getElementById('scan-grade-select').value;
+      const subject = document.getElementById('scan-subject-select').value || '—';
+      const strip = document.getElementById('active-context-strip');
+      if (strip) {
+        strip.textContent = `እየተመዘገበ ያለው፦ ${translateGrade(grade)}  |  ${subject}`;
+      }
+    }
+
+    // ==========================================
+    // 4. LOSSLESS UTF-8 BASE64 QR ENCODER/DECODER
     // ==========================================
     function normalizeStudentName(raw) {
       if (!raw) return '';
@@ -589,8 +694,6 @@
         .join(' ');
     }
 
-    // Encodes "Grade 7|ዮናስ_ቴዎድሮስ_መኮንን" into pure 7-bit ASCII Base64 ("B64:...")
-    // so camera scanners never corrupt Amharic Fidel into Windows-1252 or Shift_JIS
     function encodeQrPayload(grade, normalizedName) {
       const raw = `${grade}|${normalizedName}`;
       const utf8Bytes = new TextEncoder().encode(raw);
@@ -622,7 +725,6 @@
           return { badgeGrade: null, normalized: '', valid: false };
         }
       }
-      // Legacy plain-text fallback
       return { badgeGrade: null, normalized: normalizeStudentName(trimmed), valid: true };
     }
 
@@ -649,11 +751,27 @@
     }
 
     // ==========================================
-    // 4. TEACHER SCANNING WITH STRICT GRADE GUARD
+    // 5. SCANNER ENGINE WITH GRADE CIRCUIT BREAKER
     // ==========================================
     function processScan(rawPayload) {
       const session = getActiveSession();
-      if (!session || session.role.toLowerCase() === 'admin') return;
+      if (!session) return;
+
+      // 1.5s debounce for identical consecutive frame reads
+      const now = Date.now();
+      if (rawPayload === lastScannedPayload && now - lastScannedAt < 1500) {
+        return;
+      }
+      lastScannedPayload = rawPayload;
+      lastScannedAt = now;
+
+      const selectedGrade = document.getElementById('scan-grade-select').value;
+      const selectedSubject = document.getElementById('scan-subject-select').value;
+
+      if (!selectedGrade || !selectedSubject) {
+        showElementToast('scan-toast', 'እባክዎ መጀመሪያ ክፍል እና አገልግሎት/ትምህርት ይምረጡ።', 'err');
+        return;
+      }
 
       const parsed = decodeQrPayload(rawPayload);
       const normalized = parsed.normalized;
@@ -666,27 +784,27 @@
       const cleanDisplayName = formatDisplayName(normalized);
       const roster = getMasterRoster();
 
-      // 1. Check Badge Grade directly encoded inside the QR Code
-      if (parsed.badgeGrade && parsed.badgeGrade.toUpperCase() !== session.grade.toUpperCase()) {
+      // Guard 1: Compare QR badge's embedded grade against the currently selected dropdown grade
+      if (parsed.badgeGrade && parsed.badgeGrade.toUpperCase() !== selectedGrade.toUpperCase()) {
         playBeep('dup');
         showElementToast(
           'scan-toast',
-          `⛔ የተሳሳተ ክፍል! «${cleanDisplayName}» የ${translateGrade(parsed.badgeGrade)} ተማሪ ነው (እርስዎ የ${translateGrade(session.grade)} መምህር ነዎት)።`,
+          `⛔ የተሳሳተ ክፍል! «${cleanDisplayName}» የ${translateGrade(parsed.badgeGrade)} ተማሪ ነው (የተመረጠው ${translateGrade(selectedGrade)} ነው)።`,
           'err'
         );
         return;
       }
 
-      // 2. Cross-check Master Roster for grade mismatch or Inactive status
+      // Guard 2: Cross-check synced Master Roster for grade mismatch or Inactive status
       const matchingRosterEntries = roster.filter(
         s => normalizeStudentName(s.displayName) === normalized
       );
 
       if (matchingRosterEntries.length > 0) {
-        const inTeacherGrade = matchingRosterEntries.find(
-          s => s.grade.toUpperCase() === session.grade.toUpperCase()
+        const inSelectedGrade = matchingRosterEntries.find(
+          s => s.grade.toUpperCase() === selectedGrade.toUpperCase()
         );
-        if (!inTeacherGrade) {
+        if (!inSelectedGrade) {
           const otherGrade = matchingRosterEntries[0].grade;
           playBeep('dup');
           showElementToast(
@@ -696,7 +814,7 @@
           );
           return;
         }
-        if (inTeacherGrade.status === 'Inactive') {
+        if (inSelectedGrade.status === 'Inactive') {
           playBeep('dup');
           showElementToast('scan-toast', `⛔ «${cleanDisplayName}» በመዝገብ ላይ የቦዘነ (Inactive) ነው።`, 'err');
           return;
@@ -709,13 +827,13 @@
       const alreadyScanned = archive.some(
         r => r.student === normalized &&
              r.date === today &&
-             r.subject === session.subject &&
-             r.grade === session.grade
+             r.subject === selectedSubject &&
+             r.grade === selectedGrade
       );
 
       if (alreadyScanned) {
         playBeep('dup');
-        showElementToast('scan-toast', `ቀድሞ ተመዝግቧል (${session.subject})፦ ${cleanDisplayName}`, 'dup');
+        showElementToast('scan-toast', `ቀድሞ ተመዝግቧል (${selectedSubject})፦ ${cleanDisplayName}`, 'dup');
         return;
       }
 
@@ -725,10 +843,10 @@
         date: today,
         student: normalized,
         displayName: cleanDisplayName,
-        subject: session.subject,
-        grade: session.grade,
-        badgeGrade: parsed.badgeGrade || session.grade,
-        teacher: session.username
+        subject: selectedSubject,
+        grade: selectedGrade,
+        badgeGrade: parsed.badgeGrade || selectedGrade,
+        recordedBy: session.username
       };
 
       const syncQueue = JSON.parse(localStorage.getItem('pending_sync') || '[]');
@@ -739,12 +857,12 @@
       localStorage.setItem('permanent_archive', JSON.stringify(archive));
 
       playBeep('success');
-      showElementToast('scan-toast', `✔️ ተገኝቷል (${session.subject})፦ ${record.displayName}`, 'ok');
-      updateTeacherUI();
+      showElementToast('scan-toast', `✔️ ተገኝቷል (${translateGrade(selectedGrade)} • ${selectedSubject})፦ ${record.displayName}`, 'ok');
+      updateScannerUI();
       attemptAttendanceSync();
     }
 
-    function updateTeacherUI() {
+    function updateScannerUI() {
       const syncQueue = JSON.parse(localStorage.getItem('pending_sync') || '[]');
       const archive = JSON.parse(localStorage.getItem('permanent_archive') || '[]');
 
@@ -791,9 +909,9 @@
     function exportArchiveCSV() {
       const archive = JSON.parse(localStorage.getItem('permanent_archive') || '[]');
       if (archive.length === 0) return;
-      const csvRows = ['ሰዓት,ቀን (ኢ.ዘ.አ),የተማሪ_ስም,ክፍል,አገልግሎት,መምህር'];
+      const csvRows = ['ሰዓት,ቀን (ኢ.ዘ.አ),የተማሪ_ስም,ክፍል,አገልግሎት,መዝጋቢ'];
       archive.forEach(r => {
-        csvRows.push(`"${r.timestamp}","${r.date}","${r.displayName}","${translateGrade(r.grade || '')}","${r.subject || ''}","${r.teacher || ''}"`);
+        csvRows.push(`"${r.timestamp}","${r.date}","${r.displayName}","${translateGrade(r.grade || '')}","${r.subject || ''}","${r.recordedBy || r.teacher || ''}"`);
       });
       const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
@@ -803,7 +921,7 @@
     }
 
     // ==========================================
-    // 5. ADMIN DUAL-MODE BADGE GENERATOR & ROSTER
+    // 6. ADMIN DUAL-MODE BADGE GENERATOR & ROSTER
     // ==========================================
     function switchAdminBadgeMode(mode) {
       const isExisting = mode === 'existing';
@@ -832,7 +950,7 @@
       }
 
       container.innerHTML = filtered.map(s => `
-        <div class="student-pick-item" onclick="addStudentToPrintTray('${s.displayName.replace(/'/g, "\\'")}', '${s.grade}')">
+        <div class="student-pick-item" onclick="addStudentToPrintTray('${escapeJsStr(s.displayName)}', '${escapeJsStr(s.grade)}')">
           <div>
             <div style="font-weight:600; font-size:0.92rem;">${s.displayName}</div>
             <div class="mono">${translateGrade(s.grade)}</div>
@@ -868,6 +986,8 @@
     }
 
     function enrollNewStudentAndGenerateBadge() {
+      if (!isAdminSession(getActiveSession())) return;
+
       const grade = document.getElementById('new-student-grade').value;
       const rawName = document.getElementById('new-student-name').value;
       const normalized = normalizeStudentName(rawName);
@@ -932,7 +1052,6 @@
         card.appendChild(gradeTag);
         container.appendChild(card);
 
-        // Encode Grade + Amharic Name as pure 7-bit ASCII Base64 ("B64:...")
         const asciiSafePayload = encodeQrPayload(item.grade, item.normalized);
         new QRCode(qrHolder, {
           text: asciiSafePayload,
@@ -962,7 +1081,8 @@
       container.innerHTML = filtered.map(s => {
         const isInactive = s.status === 'Inactive';
         const statusLabel = isInactive ? 'የቦዘነ (Inactive)' : 'ንቁ (Active)';
-        const escapedName = s.displayName.replace(/'/g, "\\'");
+        const escapedName = escapeJsStr(s.displayName);
+        const escapedGrade = escapeJsStr(s.grade);
         return `
           <div class="list-item">
             <div>
@@ -970,10 +1090,10 @@
               <div class="mono">${translateGrade(s.grade)} • ሁኔታ፦ <strong>${statusLabel}</strong></div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
-              <button class="secondary" style="padding:6px 10px; font-size:0.75rem;" onclick="toggleStudentStatus('${escapedName}', '${s.grade}')">
+              <button class="secondary" style="padding:6px 10px; font-size:0.75rem;" onclick="toggleStudentStatus('${escapedName}', '${escapedGrade}')">
                 ${isInactive ? 'ንቁ አድርግ' : 'አቦዝን'}
               </button>
-              <button class="danger" style="padding:6px 10px; font-size:0.75rem;" onclick="deleteStudentPermanently('${escapedName}', '${s.grade}')">
+              <button class="danger" style="padding:6px 10px; font-size:0.75rem;" onclick="deleteStudentPermanently('${escapedName}', '${escapedGrade}')">
                 🗑️ ሰርዝ
               </button>
             </div>
@@ -983,6 +1103,7 @@
     }
 
     function toggleStudentStatus(displayName, grade) {
+      if (!isAdminSession(getActiveSession())) return;
       const roster = getMasterRoster();
       const target = roster.find(s => s.displayName === displayName && s.grade === grade);
       if (!target) return;
@@ -995,23 +1116,21 @@
     }
 
     function deleteStudentPermanently(displayName, grade) {
+      if (!isAdminSession(getActiveSession())) return;
       const confirmed = confirm(
         `እርግጠኛ ነዎት? «${displayName}» (${translateGrade(grade)}) ከዋናው መዝገብ እና ከአቴንዳንስ ታሪክ እስከመጨረሻው ይሰረዛል!`
       );
       if (!confirmed) return;
 
-      // 1. Remove from local Master Roster
       const roster = getMasterRoster().filter(
         s => !(s.displayName === displayName && s.grade === grade)
       );
       localStorage.setItem('master_roster', JSON.stringify(roster));
 
-      // 2. Remove from local Print Tray if present
       const norm = normalizeStudentName(displayName);
       printTray = printTray.filter(item => !(item.normalized === norm && item.grade === grade));
       renderPrintTray();
 
-      // 3. Remove any local device archive/pending scans for this deleted test student
       const archive = JSON.parse(localStorage.getItem('permanent_archive') || '[]').filter(
         r => !(r.student === norm && r.grade === grade)
       );
@@ -1022,12 +1141,11 @@
       );
       localStorage.setItem('pending_sync', JSON.stringify(pendingSync));
 
-      // 4. Queue cascading deletion to Google Sheets
       queueAdminRosterUpdate({ displayName, grade, status: 'DELETED' });
       renderAdminRosterTable();
       renderExistingStudentPicker();
+      updateScannerUI();
     }
-    
 
     function queueAdminRosterUpdate(studentObj) {
       const pendingRoster = JSON.parse(localStorage.getItem('pending_roster_updates') || '[]');
@@ -1037,7 +1155,7 @@
     }
 
     // ==========================================
-    // 6. TWO-WAY CLOUD SYNCHRONIZATION ENGINE
+    // 7. TWO-WAY CLOUD SYNCHRONIZATION ENGINE
     // ==========================================
     async function syncAllWithCloud(manual = false) {
       updateNetworkPill();
@@ -1061,13 +1179,21 @@
           if (Array.isArray(result.users) && result.users.length > 0) {
             localStorage.setItem('directory_users', JSON.stringify(result.users));
           }
+          if (Array.isArray(result.subjects) && result.subjects.length > 0) {
+            localStorage.setItem('system_subjects', JSON.stringify(result.subjects));
+          }
           if (Array.isArray(result.roster)) {
             localStorage.setItem('master_roster', JSON.stringify(result.roster));
           }
+          populateScannerSubjectsDropdown();
           renderExistingStudentPicker();
           renderAdminRosterTable();
           if (showFeedback) {
-            showElementToast('login-toast', `${result.users.length} መለያዎች እና ${result.roster.length} ተማሪዎች ከጉግል ሺት ተመሳስለዋል።`, 'ok');
+            showElementToast(
+              'login-toast',
+              `${result.users.length} መለያዎች፣ ${(result.subjects || []).length} አገልግሎቶች እና ${result.roster.length} ተማሪዎች ተመሳስለዋል።`,
+              'ok'
+            );
           }
         }
       } catch (e) {
@@ -1124,7 +1250,7 @@
           const currentQueue = JSON.parse(localStorage.getItem('pending_sync') || '[]');
           const remaining = currentQueue.filter(r => !uploadedIds.has(r.id));
           localStorage.setItem('pending_sync', JSON.stringify(remaining));
-          updateTeacherUI();
+          updateScannerUI();
         } else {
           throw new Error((result && result.message) || 'የስክሪፕት ስህተት ተፈጥሯል');
         }
@@ -1140,7 +1266,7 @@
     }
 
     // ==========================================
-    // 7. CAMERA HARDWARE & LIFECYCLE CONTROLS
+    // 8. CAMERA HARDWARE & LIFECYCLE CONTROLS
     // ==========================================
     async function toggleCamera() {
       const btn = document.getElementById('cam-toggle-btn');
